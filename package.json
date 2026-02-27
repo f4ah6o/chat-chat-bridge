@@ -1,0 +1,31 @@
+{
+  "name": "chat-chat-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bridge between direct4b daab pair-talk and Microsoft Teams channel threads.",
+  "scripts": {
+    "start": "bin/hubot run",
+    "hubot": "bin/hubot",
+    "check": "bin/node_lts -e \"const m=require('./scripts/teams_direct_bridge'); if (typeof m !== 'function') throw new Error('scripts/teams_direct_bridge.js must export a function'); console.log('ok');\""
+  },
+  "engines": {
+    "node": ">=18 <25",
+    "npm": ">=10"
+  },
+  "keywords": [
+    "hubot",
+    "direct",
+    "daab",
+    "microsoft-teams",
+    "bridge"
+  ],
+  "dependencies": {
+    "botbuilder": "^4.23.3",
+    "dotenv": "^16.4.5",
+    "forever": "^4.0.3",
+    "hubot-direct": ">=4 <5",
+    "lisb-hubot": ">=5 <6",
+    "lisb-hubot-redis-brain": "^1.0.0",
+    "restify": "^11.1.0"
+  }
+}

@@ -1,0 +1,3 @@
+node_modules/**
+hubot.log
+hubot-err.log

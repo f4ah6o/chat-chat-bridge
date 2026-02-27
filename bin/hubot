@@ -1,0 +1,63 @@
+#!/bin/bash
+set -eu
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+NODE_LTS_BIN="$SCRIPT_DIR/node_lts"
+NPM_BIN="$(command -v npm)"
+export SYSTEM_NODE_BIN="$(command -v node)"
+export NPX_BIN="$(command -v npx || true)"
+
+run_npm() {
+  "$NODE_LTS_BIN" "$NPM_BIN" "$@"
+}
+
+if [ -z "${DISABLE_NPM_INSTALL-}" ]; then
+  run_npm install
+fi
+
+# Ensure shebang-based tools use the local node shim (Node 22 fallback on Node 25+).
+export PATH="$SCRIPT_DIR:node_modules/.bin:node_modules/lisb-hubot/node_modules/.bin:$PATH"
+
+if [ -f .env ]; then
+  # shellcheck disable=SC2046
+  export $(grep '^[^# ]*=' .env | xargs)
+fi
+
+FID=${PWD##*/}
+FID=${FID// /_}
+FOPT="\
+    --uid $FID \
+    --minUptime 10000 --spinSleepTime 600000 \
+    -o hubot.log -e hubot-err.log -a \
+    -w --watchDirectory scripts/ \
+    -c coffee node_modules/.bin/hubot -a direct ${@:2:$#} \
+"
+
+if [ -z "${REDIS_URL-}" ]; then
+  export REDIS_URL=redis://localhost:6379/$FID
+fi
+
+case ${1-} in
+run)
+  forever $FOPT
+  ;;
+start)
+  if pgrep -fo "$PWD/node_modules/.bin/hubot" > /dev/null; then
+    echo "${FID} already Started:"
+    exit 1
+  fi
+  forever start $FOPT
+  ;;
+stop|restart)
+  forever "$1" "$FID"
+  ;;
+status)
+  forever list | grep "] $FID "
+  ;;
+logs)
+  tail -f hubot.log
+  ;;
+*)
+  exec node_modules/.bin/hubot -a direct "$@"
+  ;;
+esac

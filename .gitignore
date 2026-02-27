@@ -1,0 +1,4 @@
+node_modules/
+hubot.log
+hubot-err.log
+.DS_Store

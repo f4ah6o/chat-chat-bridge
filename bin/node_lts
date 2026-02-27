@@ -1,0 +1,42 @@
+#!/bin/bash
+set -eu
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SELF_NODE_SHIM="$SCRIPT_DIR/node"
+
+resolve_system_node_bin() {
+  if [ -n "${SYSTEM_NODE_BIN-}" ] && [ -x "${SYSTEM_NODE_BIN-}" ]; then
+    printf '%s\n' "$SYSTEM_NODE_BIN"
+    return 0
+  fi
+
+  while IFS= read -r candidate; do
+    if [ "$candidate" != "$SELF_NODE_SHIM" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done < <(which -a node 2>/dev/null)
+
+  return 1
+}
+
+SYSTEM_NODE_BIN="$(resolve_system_node_bin || true)"
+if [ -z "$SYSTEM_NODE_BIN" ]; then
+  echo "Unable to locate system node binary." >&2
+  exit 1
+fi
+
+SYSTEM_NODE_MAJOR="$("$SYSTEM_NODE_BIN" -p "process.versions.node.split('.')[0]")"
+
+# hubot-direct transitively depends on modules that are not compatible with Node 25+.
+if [ "$SYSTEM_NODE_MAJOR" -lt 25 ]; then
+  exec "$SYSTEM_NODE_BIN" "$@"
+fi
+
+NPX_BIN="${NPX_BIN:-$(command -v npx || true)}"
+if [ -z "$NPX_BIN" ]; then
+  echo "Node $SYSTEM_NODE_MAJOR detected and npx not found. Install Node 22 LTS." >&2
+  exit 1
+fi
+
+exec "$SYSTEM_NODE_BIN" "$NPX_BIN" -y node@22 "$@"
